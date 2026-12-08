@@ -1,12 +1,14 @@
 {
-  "_comment": "ART-25084 step 2 draft (layered archetype assumed). Keys prefixed with _ are stripped by the validator. Every _todo requires ART-ist confirmation before Phase 1.",
-  "spec_version": "1",
+  "_comment": "ART-25084 step 2 draft, v2 (2026-12-08). Restructured against chai-bot's get_spec_example v2 template (thread message 1796744248). Underscore-prefixed keys are stripped by the validator. Local for review; not pushed. Every _todo requires ART-ist confirmation.",
+  "spec_version": "2",
   "paths": {
     "konflux_release_data": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/konflux-release-data",
     "ocp_build_data": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/ocp-build-data",
     "openshift_release": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/release",
-    "art_config": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/art-config",
-    "art_tools": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/art-tools"
+    "art_tools": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/art-tools",
+    "gitlab_art_config": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/art-config",
+    "ocp_shipment_data": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/ocp-shipment-data",
+    "aos_cd_jobs": "/home/jkeister/devel/agent-playground/art-25084-onboarding-specs/aos-cd-jobs"
   },
   "operator": {
     "github_org": "openshift",
@@ -15,12 +17,11 @@
   },
   "ocp": {
     "version": "5.1",
-    "group_branch": "openshift-5.1",
-    "_todo": "Repo CI Dockerfiles (Dockerfile.metadata, Dockerfile.rhel7) already build against rhel-9-golang-1.26-openshift-5.1 and ocp/5.1:base-rhel9, which supports this target. RHWA onboarding precedent (2026-12, chai-bot thread C0C0MEM4V8E): new layered products use product-versioned ocp-build-data group branches (<product>-<version>, e.g. rhwa-5.1) created by an ART team member; chai-bot cannot create branches. Confirm whether this spec should target a product-versioned group branch instead of openshift-5.x, or whether an existing Brew-era group applies. New prerequisites surfaced by the same thread: registered ProdSec CPE from prodsec/product-definitions, target arches, and ocp-shipment-data ReleasePlan mappings (phase 7)."
+    "_todo": "v2 keeps only version; group_branch moved into the group section."
   },
   "konflux": {
-    "tenant_name": "art-control-plane-tenant",
-    "_todo_tenant": "Assumes one shared multi-product tenant for all six operators (art-oap-tenant precedent). Confirm tenant layout with the ART-ist. Current self-managed tenant in the repo konflux-config.yaml is rodoo-workloads-tenant (source side to retire in step 9). Verified 2026-12-07: kflux-ocp-p01 tenants-config lists per-product art-*-tenant namespaces (art-kueue-tenant, art-coo-tenant, art-osus-tenant, art-oap-tenant, and others) and no art-control-plane-tenant, so expect_new_tenant is correct.",
+    "tenant_name": "art-rodoo-tenant",
+    "_todo_tenant": "Per-product tenant per the recorded intent (JobSet and LWS share art-lws-jobset-tenant); no such tenants exist on kflux-ocp-p01 yet. ART-ist sign-off pending; the SHIPSTRAT-1 hold stands.",
     "cluster_short": "kflux-ocp-p01",
     "cluster_config_fqdn": "kflux-ocp-p01.7ayg.p1",
     "application_name": "run-once-duration-override-operator",
@@ -40,20 +41,122 @@
     "_todo_operand": "konflux-config.yaml sets operand: true; confirm which additional images (webhook, metadata) need component entries."
   },
   "release_metadata": {
-    "rpa_name_stage": "rodoo-advisory-stage-1-5",
-    "rpa_name_prod": "rodoo-advisory-prod-1-5",
     "product_name": "Run Once Duration Override Operator",
     "product_version": "1.5",
     "product_id": 1,
     "business_unit": "hybrid-platforms",
-    "policy": "registry-art-control-plane-prod",
-    "rpa_style": "advisory",
-    "allowed_policies": "^((registry-art-control-plane-(stage|prod))|(registry-ocp-art-base-prod)|(fbc-art-control-plane-(stage|prod)))$",
+    "team_workspace": "art-rodoo-tenant",
+    "constraint_name": "art-rodoo",
     "allowed_registries": "registry\\.(stage\\.)?redhat\\.io/run-once-duration-override-operator/",
     "product_version_pattern": "1\\.[0-9]+",
-    "allowed_pipelines": "pipelines/managed/(rh-advisories/rh-advisories.yaml|rh-push-to-registry-redhat-io/rh-push-to-registry-redhat-io.yaml|fbc-release/fbc-release.yaml)",
-    "allowed_service_accounts": "(release-registry-((staging)|(prod))|release-index-image-((staging)|(prod)))",
-    "_todo": "product_id 1 is a placeholder; replace with the Pyxis product ID. Current CSV in the repo is runoncedurationoverrideoperator.v1.5.0; konflux-config.yaml release history runs 1.0.4 (4.14) through 1.3.2 (4.20)."
+    "release_paths": [
+      {
+        "rpa_name": "rodoo-advisory-stage-1-5",
+        "rpa_style": "advisory",
+        "environment": "stage",
+        "application_name": "rodoo-1-5",
+        "policy": "registry-art-rodoo-stage",
+        "release_plan_name": "rodoo-stage-1-5",
+        "components": [
+          {
+            "name": "run-once-duration-override-operator-rhel9",
+            "registry_url_stage": "registry.stage.redhat.io/run-once-duration-override-operator/run-once-duration-override-operator-rhel9",
+            "registry_url_prod": "registry.redhat.io/run-once-duration-override-operator/run-once-duration-override-operator-rhel9"
+          },
+          {
+            "name": "run-once-duration-override-rhel9",
+            "registry_url_stage": "registry.stage.redhat.io/run-once-duration-override-operator/run-once-duration-override-rhel9",
+            "registry_url_prod": "registry.redhat.io/run-once-duration-override-operator/run-once-duration-override-rhel9"
+          }
+        ],
+        "pipeline_revision": "production",
+        "pipeline_timeout": "4h0m0s",
+        "block_releases": false,
+        "rhel_target": "el9",
+        "cpe_name": "run_once_duration_override",
+        "stream_name": "rodoo"
+      },
+      {
+        "rpa_name": "rodoo-advisory-prod-1-5",
+        "rpa_style": "advisory",
+        "environment": "prod",
+        "application_name": "rodoo-1-5",
+        "policy": "registry-art-rodoo-prod",
+        "release_plan_name": "rodoo-prod-1-5",
+        "components": [
+          {
+            "name": "run-once-duration-override-operator-rhel9",
+            "registry_url_stage": "registry.stage.redhat.io/run-once-duration-override-operator/run-once-duration-override-operator-rhel9",
+            "registry_url_prod": "registry.redhat.io/run-once-duration-override-operator/run-once-duration-override-operator-rhel9"
+          },
+          {
+            "name": "run-once-duration-override-rhel9",
+            "registry_url_stage": "registry.stage.redhat.io/run-once-duration-override-operator/run-once-duration-override-rhel9",
+            "registry_url_prod": "registry.redhat.io/run-once-duration-override-operator/run-once-duration-override-rhel9"
+          }
+        ],
+        "pipeline_revision": "production",
+        "pipeline_timeout": "4h0m0s",
+        "block_releases": false,
+        "rhel_target": "el9",
+        "cpe_name": "run_once_duration_override",
+        "stream_name": "rodoo"
+      },
+      {
+        "rpa_name": "rodoo-fbc-stage-1-5",
+        "rpa_style": "fbc",
+        "environment": "stage",
+        "application_name": "fbc-rodoo-1-5",
+        "policy": "fbc-art-rodoo-stage",
+        "release_plan_name": "rodoo-stage-fbc-1-5",
+        "allowed_packages": [
+          "runoncedurationoverrideoperator"
+        ],
+        "fbc_timeout_seconds": 3600,
+        "pipeline_revision": "production",
+        "pipeline_timeout": "4h0m0s",
+        "block_releases": false,
+        "rhel_target": "el9",
+        "cpe_name": "run_once_duration_override",
+        "stream_name": "rodoo"
+      },
+      {
+        "rpa_name": "rodoo-fbc-prod-1-5",
+        "rpa_style": "fbc",
+        "environment": "prod",
+        "application_name": "fbc-rodoo-1-5",
+        "policy": "fbc-art-rodoo-prod",
+        "release_plan_name": "rodoo-prod-fbc-1-5",
+        "allowed_packages": [
+          "runoncedurationoverrideoperator"
+        ],
+        "fbc_timeout_seconds": 3600,
+        "pipeline_revision": "production",
+        "pipeline_timeout": "4h0m0s",
+        "block_releases": false,
+        "rhel_target": "el9",
+        "cpe_name": "run_once_duration_override",
+        "stream_name": "rodoo"
+      },
+      {
+        "rpa_name": "rodoo-base-images-silent-prod-rhel9",
+        "rpa_style": "push_to_registry",
+        "environment": "prod",
+        "application_name": "rodoo-1-5",
+        "policy": "registry-ocp-art-base-prod",
+        "release_plan_name": "rodoo-base-images-silent-prod-rhel9",
+        "component_tags": [
+          "latest"
+        ],
+        "pipeline_revision": "production",
+        "pipeline_timeout": "4h0m0s",
+        "block_releases": false,
+        "rhel_target": "el9",
+        "cpe_name": "run_once_duration_override",
+        "stream_name": "rodoo"
+      }
+    ],
+    "_todo": "v2 shape per the bot's template. product_id is a placeholder (real Pyxis ID owed). Provisional values needing the template's clean .json or ART confirmation: cpe_name, stream_name, fbc_timeout_seconds (field name reconstructed from mangled Slack output), component_tags, the allowed_registries art-images-base alternation the template showed, and the FBC application_name (fbc-<product>-<version> per ART convention)."
   },
   "image": {
     "name": "run-once-duration-override-operator/run-once-duration-override-operator-rhel9",
@@ -85,20 +188,68 @@
     "_todo": "Pyxis-confirmed 2026-12-07 (run-once-duration-override-operator.yaml): operator image run-once-duration-override-operator-rhel9, operand run-once-duration-override-rhel9 (Layered; matches konflux-config operand: true), bundle run-once-duration-override-operator-bundle; owner is the Pyxis Image Owner contact. The rhel8 controller and operand repos are deprecated in Pyxis. Distgit names still need confirmation. Dockerfile.art replaces Dockerfile.rhel7 in step 4."
   },
   "product": {
-    "art_tools_product_key": "ocp",
-    "known_in_art_tools": true,
-    "_todo": "Verified 2026-12-07: art-tools/artcommon/artcommonlib/constants.py (160 lines) has no PRODUCT_NAMESPACE_MAP or PRODUCT_KUBECONFIG_MAP, only KONFLUX_DEFAULT_NAMESPACE = ocp-art-tenant. Ask ART where product keys are verified in current art-tools before relying on this flag."
+    "art_tools_product_key": "rodoo",
+    "known_in_art_tools": false,
+    "_todo": "Flipped to false per chai-bot: none of the six have PRODUCT_CATALOG entries (artcommon/artcommonlib/product_catalog.py); new entries trigger Phase 2.5."
   },
   "tenant_bootstrap": {
     "quota_size": "2.medium",
     "cost_center": "667",
     "admins": [
-      "jkeister"
+      "adobes",
+      "asdas",
+      "dpaolel",
+      "fbladilo",
+      "fgallott",
+      "jdelft",
+      "jupierce",
+      "lgarciaa",
+      "pruan",
+      "rjohnson",
+      "sanekar",
+      "sidsharm"
     ],
     "codeowners": [
-      "jkeister"
+      "adobes",
+      "asdas",
+      "dpaolel",
+      "fbladilo",
+      "fgallott",
+      "jdelft",
+      "jupierce",
+      "lgarciaa",
+      "pruan",
+      "rjohnson",
+      "sanekar",
+      "sidsharm"
     ],
     "contributors": [],
-    "maintainers": []
+    "maintainers": [
+      "jchaloup"
+    ],
+    "_todo": "admins and codeowners: standard ART lists per chai-bot (2026-12-07). maintainers: Pyxis Image Owner."
+  },
+  "group": {
+    "name": "rodoo-1.5",
+    "version": "auto",
+    "product_key": "rodoo",
+    "product_version": "1.5",
+    "csv_namespace": "run-once-duration-override-operator",
+    "product": "run-once-duration-override-operator",
+    "ocp_target_versions": [
+      "5.1"
+    ],
+    "arches": [
+      "x86_64",
+      "aarch64"
+    ],
+    "branch_exists": false,
+    "reference_branch": "coo-1.5",
+    "_todo": "Group name follows product_key-version; reference_branch is the bot-recommended modest single-operator layered branch. Arches provisional (x86_64 and aarch64, RHWA precedent); confirm."
+  },
+  "pipeline_wiring": {
+    "namespace_for_constants": "art-rodoo-tenant",
+    "jenkins_kubeconfig_env_suffix": "RODOO",
+    "_todo": "Required in v2 when known_in_art_tools is false; suffix follows the <PRODUCT>_KONFLUX_SA_KUBECONFIG pattern; confirm the exact value with ART."
   }
 }
